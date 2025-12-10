@@ -17,12 +17,7 @@
         .nav-inactive { color: #1e293b; background-color: transparent; }
         .nav-inactive:hover { background-color: #f1f5f9; }
         #chart-tooltip { pointer-events: none; position: fixed; z-index: 9999; transition: opacity 0.1s ease; }
-        .overlay { 
-            position: fixed; 
-            inset: 0; 
-            z-index: 50; 
-            backdrop-filter: blur(2px);
-        }
+        .overlay { position: fixed; inset: 0; z-index: 50; backdrop-filter: blur(2px); }
         .spinner { border: 4px solid #f3f3f3; border-top: 4px solid #3498db; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     </style>
@@ -62,7 +57,18 @@
         <nav class="flex-1 p-4 space-y-1 overflow-y-auto">
             <button onclick="app.showView('dashboard')" id="nav-dashboard" class="nav-btn w-full text-left px-4 py-3 rounded-lg font-medium text-sm transition-all flex items-center gap-3"><span>📊</span> Dashboard</button>
             <button onclick="app.showView('quotation')" id="nav-quotation" class="nav-btn w-full text-left px-4 py-3 rounded-lg font-medium text-sm transition-all flex items-center gap-3"><span>📄</span> ใบเสนอราคา</button>
-            <button onclick="app.showView('sales')" id="nav-sales" class="nav-btn w-full text-left px-4 py-3 rounded-lg font-medium text-sm transition-all flex items-center gap-3"><span>💰</span> งานขาย</button>
+            <button onclick="app.showView('sales')" id="nav-sales" class="nav-btn w-full text-left px-4 py-3 rounded-lg font-medium text-sm transition-all flex items-center gap-3"><span>💰</span> งานขายทั้งหมด</button>
+            
+            <!-- New segregated menu items -->
+            <div class="ml-4 space-y-1 text-xs">
+                <button onclick="app.showView('sales_kl')" id="nav-sales_kl" class="nav-btn w-full text-left px-4 py-2 rounded-lg font-medium text-sm transition-all">
+                    - งานขาย KL
+                </button>
+                <button onclick="app.showView('sales_umc_service')" id="nav-sales_umc_service" class="nav-btn w-full text-left px-4 py-2 rounded-lg font-medium text-sm transition-all">
+                    - งานขาย UMC/SERVICE
+                </button>
+            </div>
+            
             <button onclick="app.showView('salesperson')" id="nav-salesperson" class="nav-btn w-full text-left px-4 py-3 rounded-lg font-medium text-sm transition-all flex items-center gap-3"><span>👥</span> ข้อมูลพนักงาน</button>
         </nav>
         <footer class="p-4 border-t border-slate-100 text-xs text-slate-400 text-center">
@@ -77,39 +83,60 @@
         <!-- DASHBOARD -->
         <section id="view-dashboard" class="view-section p-6 max-w-7xl mx-auto hidden">
             <header class="mb-6"><h2 class="text-2xl font-bold text-slate-800">สรุปภาพรวม</h2></header>
+            
+            <!-- Filters -->
             <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm mb-6">
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
                     <div class="md:col-span-3"><label class="text-xs text-slate-500 block mb-1">พนักงาน</label><select id="filter-salesperson" onchange="app.renderDashboard()" class="w-full text-sm border rounded p-2"><option value="">ทั้งหมด</option></select></div>
-                    <div class="md:col-span-3"><label class="text-xs text-slate-500 block mb-1">เดือน/ปี</label><input type="month" id="filter-month" onchange="app.handleMonthChange('dashboard')" class="w-full text-sm border rounded p-2"></div>
-                    <div class="md:col-span-2"><label class="text-xs text-slate-500 block mb-1">ช่วงเวลา</label><select id="filter-week-select" onchange="app.handleWeekChange('dashboard')" class="w-full text-sm border rounded p-2"><option value="">ทั้งเดือน</option><option value="1">Week 1</option><option value="2">Week 2</option><option value="3">Week 3</option><option value="4">Week 4</option></select></div>
-                    <div id="filter-date-range" class="md:col-span-4 grid grid-cols-2 gap-2 hidden">
-                        <div><label class="text-xs text-slate-500 block mb-1">เริ่ม</label><input type="date" id="filter-start-date" onchange="app.renderDashboard()" class="w-full text-sm border rounded p-2" disabled></div>
-                        <div><label class="text-xs text-slate-500 block mb-1">สิ้นสุด</label><input type="date" id="filter-end-date" onchange="app.renderDashboard()" class="w-full text-sm border rounded p-2" disabled></div>
+                    <div class="md:col-span-2">
+                        <label class="text-xs text-slate-500 block mb-1">รูปแบบเวลา</label>
+                        <select id="filter-time-mode" onchange="app.toggleDashTimeMode()" class="w-full text-sm border rounded p-2 bg-slate-50 font-medium text-blue-700">
+                            <option value="month">รายเดือน</option>
+                            <option value="range">ช่วงเดือน (หลายเดือน)</option>
+                        </select>
+                    </div>
+                    <!-- Single Month -->
+                    <div id="box-month-single" class="md:col-span-7 grid grid-cols-7 gap-4 items-end w-full">
+                        <div class="col-span-3"><label class="text-xs text-slate-500 block mb-1">เดือน/ปี</label><input type="month" id="filter-month" onchange="app.handleMonthChange('dashboard')" class="w-full text-sm border rounded p-2"></div>
+                        <div class="col-span-2"><label class="text-xs text-slate-500 block mb-1">ช่วงสัปดาห์</label><select id="filter-week-select" onchange="app.handleWeekChange('dashboard')" class="w-full text-sm border rounded p-2"><option value="">ทั้งเดือน</option><option value="1">Week 1</option><option value="2">Week 2</option><option value="3">Week 3</option><option value="4">Week 4</option></select></div>
+                        <div id="filter-date-range" class="col-span-2 hidden"><label class="text-xs text-slate-500 block mb-1">กำหนดเอง</label><div class="flex gap-1"><input type="date" id="filter-start-date" onchange="app.renderDashboard()" class="w-full text-xs border rounded p-2 bg-yellow-50"><input type="date" id="filter-end-date" onchange="app.renderDashboard()" class="w-full text-xs border rounded p-2 bg-yellow-50"></div></div>
+                    </div>
+                    <!-- Range Month -->
+                    <div id="box-month-range" class="md:col-span-7 hidden">
+                        <label class="text-xs text-slate-500 block mb-1">เลือกช่วงเดือน (ตั้งแต่ - ถึง)</label>
+                        <div class="flex gap-2 items-center">
+                            <input type="month" id="filter-range-start" onchange="app.renderDashboard()" class="w-full text-sm border rounded p-2 bg-blue-50">
+                            <span class="text-slate-400">ถึง</span>
+                            <input type="month" id="filter-range-end" onchange="app.renderDashboard()" class="w-full text-sm border rounded p-2 bg-blue-50">
+                        </div>
                     </div>
                 </div>
             </div>
+
+            <!-- KPI Cards -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                 <div class="bg-white p-5 rounded-xl border shadow-sm"><h3 id="kpi-target" class="text-2xl font-bold text-slate-800">฿0</h3><p class="text-xs text-slate-500" id="kpi-target-label">เป้าหมาย</p></div>
                 <div class="bg-white p-5 rounded-xl border shadow-sm"><h3 id="kpi-sales" class="text-2xl font-bold text-slate-800">฿0</h3><p class="text-xs text-slate-500">ยอดขายจริง</p></div>
                 <div class="bg-white p-5 rounded-xl border shadow-sm"><h3 id="kpi-percent" class="text-2xl font-bold text-slate-800">0%</h3><p class="text-xs text-slate-500">ความสำเร็จ</p></div>
             </div>
             
-            <!-- Charts (Height h-64) -->
+            <!-- Charts -->
             <div class="grid grid-cols-1 gap-6 mb-6">
                 <div class="bg-white p-5 rounded-xl border shadow-sm">
-                    <h4 class="font-bold mb-4 text-slate-700">ยอดขายรายบุคคล</h4>
-                    <div class="h-64">
+                    <h4 class="font-bold mb-4 text-slate-700">ยอดขายรายบุคคล (บาท)</h4>
+                    <div class="h-80 w-full overflow-x-auto relative">
                         <canvas id="chart-sales"></canvas>
                     </div>
                 </div>
                 <div class="bg-white p-5 rounded-xl border shadow-sm">
-                    <h4 class="font-bold mb-4 text-slate-700">ใบเสนอราคารายบุคคล</h4>
-                    <div class="h-64">
+                    <h4 class="font-bold mb-4 text-slate-700">ใบเสนอราคารายบุคคล (บาท)</h4>
+                    <div class="h-80 w-full overflow-x-auto relative">
                         <canvas id="chart-quotation"></canvas>
                     </div>
                 </div>
             </div>
 
+            <!-- Tables -->
             <div class="space-y-6">
                 <div class="bg-white rounded-xl border shadow-sm overflow-hidden"><div class="p-4 bg-slate-50 border-b font-bold text-sm">สรุปยอดขาย (Sales)</div><div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-slate-100"><tr><th class="p-3">พนักงาน</th><th class="p-3 text-right">เป้าหมาย</th><th class="p-3 text-center bg-red-50">KL</th><th class="p-3 text-center bg-blue-50">UMC</th><th class="p-3 text-center bg-green-50">SERVICE</th><th class="p-3 text-right">รวมเงิน</th><th class="p-3 text-center">%</th></tr></thead><tbody id="table-dashboard-sales"></tbody></table></div></div>
                 <div class="bg-white rounded-xl border shadow-sm overflow-hidden"><div class="p-4 bg-slate-50 border-b font-bold text-sm">สรุปใบเสนอราคา (Quotations)</div><div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-slate-100"><tr><th class="p-3">พนักงาน</th><th class="p-3 text-center bg-red-50">KL</th><th class="p-3 text-center bg-blue-50">UMC</th><th class="p-3 text-center bg-green-50">SERVICE</th><th class="p-3 text-right">รวมเงิน</th></tr></thead><tbody id="table-dashboard-quotes"></tbody></table></div></div>
@@ -120,19 +147,21 @@
         <section id="view-quotation" class="view-section p-6 max-w-7xl mx-auto hidden">
             <header class="mb-6 flex justify-between items-center"><h2 class="text-2xl font-bold text-slate-800">ใบเสนอราคา</h2><button onclick="app.openModal('quotation')" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 shadow text-sm">➕ สร้างใบเสนอราคา</button></header>
             <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
-                <!-- Updated Filters Layout -->
-                <div class="p-4 border-b bg-slate-50 grid grid-cols-1 md:grid-cols-5 gap-3">
-                    <input type="month" id="q-filter-month" onchange="app.handleMonthChange('quotation')" class="text-sm border rounded p-2">
-                    <select id="q-filter-week-select" onchange="app.handleWeekChange('quotation')" class="text-sm border rounded p-2"><option value="">ทั้งเดือน</option><option value="1">Week 1</option><option value="2">Week 2</option><option value="3">Week 3</option><option value="4">Week 4</option></select>
-                    <select id="q-filter-salesperson" onchange="app.renderQuotationList()" class="text-sm border rounded p-2"><option value="">พนักงานทั้งหมด</option></select>
-                    <select id="q-filter-status" onchange="app.renderQuotationList()" class="text-sm border rounded p-2">
-                        <option value="">สถานะทั้งหมด</option>
-                        <option value="ON PROCESS">ON PROCESS</option>
-                        <option value="WIN">WIN</option>
-                        <option value="LOSE">LOSE</option>
-                    </select>
-                    <input type="text" id="q-search" placeholder="ค้นหา..." onkeyup="app.renderQuotationList()" class="text-sm border rounded p-2">
-                    <input type="hidden" id="q-filter-start-date"><input type="hidden" id="q-filter-end-date">
+                <!-- Added Date Range Inputs -->
+                <div class="p-4 border-b bg-slate-50">
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+                        <input type="month" id="q-filter-month" onchange="app.handleMonthChange('quotation')" class="text-sm border rounded p-2">
+                        <select id="q-filter-week-select" onchange="app.handleWeekChange('quotation')" class="text-sm border rounded p-2"><option value="">ทั้งเดือน</option><option value="1">Week 1</option><option value="2">Week 2</option><option value="3">Week 3</option><option value="4">Week 4</option></select>
+                        <select id="q-filter-salesperson" onchange="app.renderQuotationList()" class="text-sm border rounded p-2"><option value="">พนักงานทั้งหมด</option></select>
+                        <select id="q-filter-status" onchange="app.renderQuotationList()" class="text-sm border rounded p-2"><option value="">สถานะทั้งหมด</option><option value="ON PROCESS">ON PROCESS</option><option value="WIN">WIN</option><option value="LOSE">LOSE</option></select>
+                        <input type="text" id="q-search" placeholder="ค้นหา..." onkeyup="app.renderQuotationList()" class="text-sm border rounded p-2">
+                    </div>
+                    <div id="q-filter-date-range" class="hidden mt-2 flex gap-2 items-center bg-yellow-50 p-2 rounded border border-yellow-200 max-w-md">
+                        <span class="text-xs text-slate-500 whitespace-nowrap font-bold">กำหนดช่วงวันที่:</span>
+                        <input type="date" id="q-filter-start-date" onchange="app.renderQuotationList()" class="w-full text-sm border rounded p-1 bg-white">
+                        <span class="text-slate-400">-</span>
+                        <input type="date" id="q-filter-end-date" onchange="app.renderQuotationList()" class="w-full text-sm border rounded p-1 bg-white">
+                    </div>
                 </div>
                 <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-slate-100 text-slate-600"><tr><th class="p-3 w-[15%]">เอกสาร</th><th class="p-3 w-[20%]">ลูกค้า / พนักงาน</th><th class="p-3 w-[10%]">ประเภท/แผนก</th><th class="p-3 w-[25%]">รายการสินค้า</th><th class="p-3 w-[15%] text-right">ยอดเงิน</th><th class="p-3 w-[15%] text-center">สถานะ / จัดการ</th></tr></thead><tbody id="table-quotation-list" class="divide-y divide-slate-100"></tbody></table></div>
             </div>
@@ -140,17 +169,53 @@
 
         <!-- SALES -->
         <section id="view-sales" class="view-section p-6 max-w-7xl mx-auto hidden">
-            <header class="mb-6 flex justify-between items-center"><h2 class="text-2xl font-bold text-slate-800">งานขาย (Closed)</h2><button onclick="app.openModal('sales')" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 shadow text-sm">➕ บันทึกงานขาย</button></header>
+            <header class="mb-6 flex justify-between items-center"><h2 class="text-2xl font-bold text-slate-800">งานขาย (ทั้งหมด)</h2><button onclick="app.openModal('sales')" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 shadow text-sm">➕ บันทึกงานขาย</button></header>
             <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
-                <div class="p-4 border-b bg-slate-50 grid grid-cols-1 md:grid-cols-4 gap-3">
-                    <input type="month" id="s-filter-month" onchange="app.handleMonthChange('sales')" class="text-sm border rounded p-2">
-                    <select id="s-filter-week-select" onchange="app.handleWeekChange('sales')" class="text-sm border rounded p-2"><option value="">ทั้งเดือน</option><option value="1">Week 1</option><option value="2">Week 2</option><option value="3">Week 3</option><option value="4">Week 4</option></select>
-                    <select id="s-filter-salesperson" onchange="app.renderSalesList()" class="text-sm border rounded p-2"><option value="">พนักงานทั้งหมด</option></select>
-                    <input type="hidden" id="s-filter-start-date"><input type="hidden" id="s-filter-end-date">
+                <div class="p-4 border-b bg-slate-50">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                        <input type="month" id="s-filter-month" onchange="app.handleMonthChange('sales')" class="text-sm border rounded p-2">
+                        <select id="s-filter-week-select" onchange="app.handleWeekChange('sales')" class="text-sm border rounded p-2"><option value="">ทั้งเดือน</option><option value="1">Week 1</option><option value="2">Week 2</option><option value="3">Week 3</option><option value="4">Week 4</option></select>
+                        <select id="s-filter-salesperson" onchange="app.renderSalesList()" class="text-sm border rounded p-2"><option value="">พนักงานทั้งหมด</option></select>
+                    </div>
+                    <div id="s-filter-date-range" class="hidden mt-2 flex gap-2 items-center bg-yellow-50 p-2 rounded border border-yellow-200 max-w-md">
+                         <span class="text-xs text-slate-500 whitespace-nowrap font-bold">กำหนดช่วงวันที่:</span>
+                        <input type="date" id="s-filter-start-date" onchange="app.renderSalesList()" class="w-full text-sm border rounded p-1 bg-white">
+                        <span class="text-slate-400">-</span>
+                        <input type="date" id="s-filter-end-date" onchange="app.renderSalesList()" class="w-full text-sm border rounded p-1 bg-white">
+                    </div>
                 </div>
                 <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-slate-100 text-slate-600"><tr><th class="p-3 w-[15%]">เอกสาร</th><th class="p-3 w-[20%]">ลูกค้า / พนักงาน</th><th class="p-3 w-[10%]">ประเภท</th><th class="p-3 w-[25%]">รายการสินค้า</th><th class="p-3 w-[15%] text-right">ยอดเงิน</th><th class="p-3 w-[15%] text-center">จัดการ</th></tr></thead><tbody id="table-sales-list" class="divide-y divide-slate-100"></tbody></table></div>
             </div>
         </section>
+
+        <!-- SALES: KL -->
+        <section id="view-sales_kl" class="view-section p-6 max-w-7xl mx-auto hidden">
+            <header class="mb-6 flex justify-between items-center"><h2 class="text-2xl font-bold text-slate-800">งานขาย (KL)</h2><button onclick="app.openModal('sales')" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 shadow text-sm">➕ บันทึกงานขาย</button></header>
+             <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+                <div class="p-4 border-b bg-slate-50 grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <input type="month" id="skl-filter-month" onchange="app.handleMonthChange('sales_kl')" class="text-sm border rounded p-2">
+                    <select id="skl-filter-week-select" onchange="app.handleWeekChange('sales_kl')" class="text-sm border rounded p-2"><option value="">ทั้งเดือน</option><option value="1">Week 1</option><option value="2">Week 2</option><option value="3">Week 3</option><option value="4">Week 4</option></select>
+                    <select id="skl-filter-salesperson" onchange="app.renderSalesList('KL')" class="text-sm border rounded p-2"><option value="">พนักงานทั้งหมด</option></select>
+                    <input type="hidden" id="skl-filter-start-date"><input type="hidden" id="skl-filter-end-date">
+                </div>
+                <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-slate-100 text-slate-600"><tr><th class="p-3 w-[15%]">เอกสาร</th><th class="p-3 w-[20%]">ลูกค้า / พนักงาน</th><th class="p-3 w-[10%]">ประเภท</th><th class="p-3 w-[25%]">รายการสินค้า</th><th class="p-3 w-[15%] text-right">ยอดเงิน</th><th class="p-3 w-[15%] text-center">จัดการ</th></tr></thead><tbody id="table-sales_kl-list" class="divide-y divide-slate-100"></tbody></table></div>
+            </div>
+        </section>
+
+        <!-- SALES: UMC/SERVICE -->
+        <section id="view-sales_umc_service" class="view-section p-6 max-w-7xl mx-auto hidden">
+            <header class="mb-6 flex justify-between items-center"><h2 class="text-2xl font-bold text-slate-800">งานขาย (UMC / SERVICE)</h2><button onclick="app.openModal('sales')" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 shadow text-sm">➕ บันทึกงานขาย</button></header>
+            <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+                <div class="p-4 border-b bg-slate-50 grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <input type="month" id="sumc-filter-month" onchange="app.handleMonthChange('sales_umc_service')" class="text-sm border rounded p-2">
+                    <select id="sumc-filter-week-select" onchange="app.handleWeekChange('sales_umc_service')" class="text-sm border rounded p-2"><option value="">ทั้งเดือน</option><option value="1">Week 1</option><option value="2">Week 2</option><option value="3">Week 3</option><option value="4">Week 4</option></select>
+                    <select id="sumc-filter-salesperson" onchange="app.renderSalesList('UMC_SERVICE')" class="text-sm border rounded p-2"><option value="">พนักงานทั้งหมด</option></select>
+                    <input type="hidden" id="sumc-filter-start-date"><input type="hidden" id="sumc-filter-end-date">
+                </div>
+                <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-slate-100 text-slate-600"><tr><th class="p-3 w-[15%]">เอกสาร</th><th class="p-3 w-[20%]">ลูกค้า / พนักงาน</th><th class="p-3 w-[10%]">ประเภท</th><th class="p-3 w-[25%]">รายการสินค้า</th><th class="p-3 w-[15%] text-right">ยอดเงิน</th><th class="p-3 w-[15%] text-center">จัดการ</th></tr></thead><tbody id="table-sales_umc_service-list" class="divide-y divide-slate-100"></tbody></table></div>
+            </div>
+        </section>
+
 
         <!-- SALESPERSON -->
         <section id="view-salesperson" class="view-section p-6 max-w-7xl mx-auto hidden">
@@ -159,18 +224,14 @@
         </section>
     </main>
 
-    <!-- MODAL: Transaction Form -->
+    <!-- MODALS -->
     <div id="modal-form-transaction" class="hidden overlay" style="background: rgba(0,0,0,0.5);"><div class="bg-white rounded-xl w-full max-w-4xl max-h-[95vh] flex flex-col shadow-2xl"><header class="p-4 border-b flex justify-between items-center bg-slate-50 rounded-t-xl"><h3 class="font-bold text-lg" id="trans-modal-title">แบบฟอร์ม</h3><button onclick="app.closeModal('transaction')" class="text-2xl text-slate-400 hover:text-slate-600">×</button></header><div class="p-6 overflow-y-auto flex-1"><form id="form-transaction"><input type="hidden" id="trans-type"><input type="hidden" id="trans-id"><div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6"><div><label class="text-xs text-slate-500 block mb-1">เลขที่ *</label><input type="text" id="trans-no" required class="w-full border p-2 rounded text-sm focus:border-blue-500 outline-none"></div><div><label class="text-xs text-slate-500 block mb-1">วันที่ *</label><input type="date" id="trans-date" required class="w-full border p-2 rounded text-sm focus:border-blue-500 outline-none"></div><div><label class="text-xs text-slate-500 block mb-1">ลูกค้า *</label><input type="text" id="trans-customer" required class="w-full border p-2 rounded text-sm focus:border-blue-500 outline-none"></div><div><label class="text-xs text-slate-500 block mb-1">พนักงาน *</label><select id="trans-salesperson" required class="w-full border p-2 rounded text-sm bg-white"></select></div><div><label class="text-xs text-slate-500 block mb-1">แผนก *</label><select id="trans-dept" required class="w-full border p-2 rounded text-sm bg-white"><option value="KL">KL</option><option value="UMC">UMC</option><option value="SERVICE">SERVICE</option></select></div><div><label class="text-xs text-slate-500 block mb-1">ประเภทงาน *</label><select id="trans-job" required onchange="app.togglePackageSection()" class="w-full border p-2 rounded text-sm bg-white"><option value="งานขาย">งานขาย</option><option value="งานเช่า">งานเช่า</option><option value="SERVICE">SERVICE</option></select></div></div><div class="mb-6"><div class="flex justify-between items-center mb-2"><h4 class="font-semibold text-sm">รายการสินค้า</h4><button type="button" onclick="app.addItemRow()" class="text-blue-600 text-xs hover:underline">+ เพิ่มรายการ</button></div><div id="trans-items-container" class="space-y-2"></div></div><div id="trans-package-section" class="mb-6 hidden p-4 bg-blue-50 rounded border border-blue-100"><div class="flex justify-between items-center mb-2"><h4 class="font-semibold text-sm text-blue-800">แพ็คเกจเช่า (คิดราคาสูงสุด 1 ใบ)</h4><button type="button" onclick="app.addPackageRow()" class="text-blue-600 text-xs hover:underline">+ เพิ่มแพ็คเกจ</button></div><div id="trans-packages-container" class="space-y-2"></div></div><div class="border-t pt-4 flex flex-col items-end gap-1"><div class="flex w-64 justify-between text-sm"><span class="text-slate-500">รวมเงิน:</span><span id="trans-subtotal" class="font-medium">0.00</span></div><div class="flex w-64 justify-between text-sm items-center"><label class="flex items-center gap-2 cursor-pointer text-slate-500"><input type="checkbox" id="trans-vat-check" checked onchange="app.calculateTotal()" class="rounded text-blue-600"> VAT 7%:</label><span id="trans-vat" class="font-medium">0.00</span></div><div class="flex w-64 justify-between text-lg font-bold text-blue-600 border-t pt-2 mt-1"><span>สุทธิ:</span><span id="trans-total">0.00</span></div></div></form></div><footer class="p-4 border-t flex justify-end gap-3"><button onclick="app.closeModal('transaction')" class="px-5 py-2 rounded border text-sm hover:bg-slate-50">ยกเลิก</button><button onclick="app.saveTransaction()" class="px-5 py-2 rounded bg-blue-600 text-white text-sm font-medium hover:bg-blue-700">บันทึกข้อมูล</button></footer></div></div>
 
-    <!-- MODAL: Convert -->
     <div id="modal-convert" class="hidden overlay" style="background: rgba(0,0,0,0.5);"><div class="bg-white rounded-xl w-full max-w-lg p-6 shadow-2xl"><h3 class="text-lg font-bold text-green-700 mb-4">แปลงเป็นงานขาย (Win)</h3><input type="hidden" id="convert-quote-id"><div class="mb-4"><label class="text-xs block text-slate-500 mb-1">วันที่ปิดการขาย</label><input type="date" id="convert-date" class="w-full border p-2 rounded text-sm"></div><div id="convert-options-container" class="mb-4 max-h-60 overflow-y-auto pr-1"></div><div class="flex justify-end gap-2 border-t pt-4"><button onclick="document.getElementById('modal-convert').classList.add('hidden')" class="px-4 py-2 border rounded text-sm">ยกเลิก</button><button onclick="app.showConvertSummary()" class="px-4 py-2 bg-green-600 text-white rounded text-sm hover:bg-green-700">ต่อไป</button></div></div></div>
-
-    <!-- MODAL: Convert Summary -->
     <div id="modal-convert-summary" class="hidden overlay z-[60]" style="background: rgba(0,0,0,0.5);"><div class="bg-white rounded-xl w-full max-w-md p-6 shadow-2xl border-t-4 border-green-500"><h3 class="font-bold text-lg mb-2">ยืนยันยอดขาย</h3><div class="bg-slate-50 p-4 rounded text-sm space-y-2 mb-4 border border-slate-100"><div class="flex justify-between"><span>วันที่:</span><span id="summ-date" class="font-medium"></span></div><div class="flex justify-between"><span>ลูกค้า:</span><span id="summ-customer" class="font-medium"></span></div><div class="border-t pt-2" id="summ-items-list"></div><div class="border-t pt-2 flex justify-between font-bold text-green-700 text-base"><span>ยอดสุทธิ:</span><span id="summ-total"></span></div></div><div class="flex justify-end gap-2"><button onclick="document.getElementById('modal-convert-summary').classList.add('hidden')" class="px-4 py-2 border rounded text-sm">แก้ไข</button><button onclick="app.confirmConvert()" class="px-4 py-2 bg-green-600 text-white rounded text-sm font-bold shadow hover:bg-green-700">ยืนยันบันทึก</button></div></div></div>
-
-    <!-- MODAL: View Details -->
     <div id="modal-view-items" class="hidden overlay" style="background: rgba(0,0,0,0.5);" onclick="if(event.target===this)this.classList.add('hidden')"><div class="bg-white rounded-xl w-full max-w-lg p-6 shadow-2xl relative"><button onclick="this.parentElement.parentElement.classList.add('hidden')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-xl">×</button><h3 class="font-bold text-lg mb-4 border-b pb-2">รายละเอียดรายการ</h3><div id="view-items-content" class="text-sm space-y-3 max-h-[60vh] overflow-y-auto pr-2"></div></div></div>
     <div id="modal-lose" class="hidden overlay" style="background: rgba(0,0,0,0.5);"><div class="bg-white p-6 rounded-xl max-w-sm w-full shadow-lg"><h3 class="font-bold text-red-600 mb-3">ระบุเหตุผล (Lose)</h3><textarea id="lose-reason-text" rows="3" class="w-full border p-2 rounded text-sm mb-3"></textarea><div class="flex justify-end gap-2"><button onclick="document.getElementById('modal-lose').classList.add('hidden')" class="px-3 py-1.5 border rounded text-sm">ยกเลิก</button><button onclick="app.confirmLose()" class="px-3 py-1.5 bg-red-600 text-white rounded text-sm">ยืนยัน</button></div></div></div>
+    <div id="modal-tracking" class="hidden overlay" style="background: rgba(0,0,0,0.5);"><div class="bg-white p-6 rounded-xl max-w-sm w-full shadow-lg"><h3 class="font-bold text-blue-600 mb-3">อัปเดตการติดตาม</h3><textarea id="tracking-text" rows="3" class="w-full border p-2 rounded text-sm mb-3" placeholder="ระบุสถานะการติดตาม..."></textarea><div class="flex justify-end gap-2"><button onclick="document.getElementById('modal-tracking').classList.add('hidden')" class="px-3 py-1.5 border rounded text-sm">ยกเลิก</button><button onclick="app.saveTracking()" class="px-3 py-1.5 bg-blue-600 text-white rounded text-sm">บันทึก</button></div></div></div>
     <div id="modal-salesperson" class="hidden overlay" style="background: rgba(0,0,0,0.5);"><div class="bg-white p-6 rounded-xl max-w-sm w-full shadow-lg"><h3 class="font-bold mb-4">ข้อมูลพนักงาน</h3><form id="form-salesperson" onsubmit="app.saveSalesperson(event)"><input type="hidden" id="sp-id"><div class="space-y-3"><input id="sp-name" required placeholder="ชื่อ" class="w-full border p-2 rounded text-sm"><select id="sp-department" class="w-full border p-2 rounded text-sm"><option value="KL">KL</option><option value="UMC">UMC</option><option value="SERVICE">SERVICE</option></select><input type="number" id="sp-target" required placeholder="เป้าหมาย (บาท)" class="w-full border p-2 rounded text-sm"></div><div class="mt-4 flex justify-end gap-2"><button type="button" onclick="app.closeModal('salesperson')" class="px-3 py-1.5 border rounded text-sm">ยกเลิก</button><button type="submit" class="px-3 py-1.5 bg-blue-600 text-white rounded text-sm">บันทึก</button></div></form></div></div>
 
     <script>
@@ -181,7 +242,7 @@
             data: { salespersons: [], quotations: [], sales: [] },
             currentView: 'dashboard',
             tempItems: [], tempPackages: [], editingId: null,
-            convertingQuoteId: null, losingQuoteId: null, convertSelections: [],
+            convertingQuoteId: null, losingQuoteId: null, trackingQuoteId: null, convertSelections: [],
 
             init() {
                 this.initDateFilters();
@@ -222,15 +283,37 @@
                 }
             },
 
-            async saveData() {
+            // --- SAFE SAVE: FETCH BEFORE SAVE ---
+            async performSafeSave(updateCallback) {
                 this.showLoading(true);
                 try {
+                    // 1. Fetch latest data
+                    const response = await fetch(this.apiUrl);
+                    const latestData = await response.json();
+                    
+                    // 2. Update local state with latest data (preserving structure)
+                    this.data.salespersons = latestData.salespersons || [];
+                    this.data.quotations = latestData.quotations || [];
+                    this.data.sales = latestData.sales || [];
+
+                    // 3. Perform the specific update
+                    updateCallback();
+
+                    // 4. Save back
+                    const dataToSend = {
+                        salespersons: this.data.salespersons,
+                        quotations: this.data.quotations,
+                        sales: this.data.sales 
+                    };
+                    
                     await fetch(this.apiUrl, {
                         method: 'POST',
-                        body: JSON.stringify(this.data)
+                        body: JSON.stringify(dataToSend)
                     });
+
                 } catch (error) {
                     alert('บันทึกข้อมูลไม่สำเร็จ: ' + error.message);
+                    console.error(error);
                 } finally {
                     this.showLoading(false);
                 }
@@ -243,22 +326,38 @@
             
             initDateFilters() {
                 const m = new Date().toISOString().slice(0,7);
-                ['filter', 'q-filter', 's-filter'].forEach(p => { const el=document.getElementById(`${p}-month`); if(el) el.value=m; });
+                ['filter', 'q-filter', 's-filter', 'skl-filter', 'sumc-filter'].forEach(p => { 
+                    const elMonth = document.getElementById(`${p}-month`);
+                    if(elMonth) elMonth.value = m; 
+                    const elStart = document.getElementById(`${p}-start-date`);
+                    const elEnd = document.getElementById(`${p}-end-date`);
+                });
+                
+                ['filter-range-start', 'filter-range-end'].forEach(p => {
+                    const el = document.getElementById(p);
+                    if(el) el.value = m;
+                });
             },
             showView(v) {
                 document.querySelectorAll('.view-section').forEach(e=>e.classList.add('hidden'));
                 const viewEl = document.getElementById(`view-${v}`);
                 if(viewEl) viewEl.classList.remove('hidden');
                 document.querySelectorAll('.nav-btn').forEach(e=>{e.classList.remove('nav-active');e.classList.add('nav-inactive');});
-                document.getElementById(`nav-${v}`).classList.add('nav-active');
+                
+                if (v.startsWith('sales_')) {
+                    document.getElementById('nav-sales').classList.add('nav-active');
+                    if (v === 'sales_kl') this.renderSalesList('KL');
+                    else if (v === 'sales_umc_service') this.renderSalesList('UMC_SERVICE');
+                } else {
+                    document.getElementById(`nav-${v}`).classList.add('nav-active');
+                    if(v==='dashboard') this.renderDashboard();
+                    else if(v==='quotation') this.renderQuotationList();
+                    else if(v==='salesperson') this.renderSalespersonGrid();
+                    else if(v==='sales') this.renderSalesList();
+                }
                 this.currentView = v;
-                if(v==='dashboard') this.renderDashboard();
-                if(v==='quotation') this.renderQuotationList();
-                if(v==='sales') this.renderSalesList();
-                if(v==='salesperson') this.renderSalespersonGrid();
             },
 
-            // --- FIX: ADDED MISSING openModal FUNCTION ---
             openModal(type, id = null) {
                 if (type === 'salesperson') {
                     document.getElementById('modal-salesperson').classList.remove('hidden');
@@ -305,13 +404,16 @@
                 this.tempItems=[]; this.tempPackages=[]; this.editingId=id;
                 document.getElementById('trans-type').value=type;
                 document.getElementById('trans-modal-title').innerText = type==='quotation'?'ใบเสนอราคา':'บันทึกงานขาย';
-                document.getElementById('trans-date').valueAsDate = new Date();
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById('trans-date').value = today;
                 const spSel = document.getElementById('trans-salesperson');
                 spSel.innerHTML = '<option value="">เลือกพนักงาน</option>' + (this.data.salespersons||[]).map(s=>`<option value="${s.id}">${s.name} (${s.department})</option>`).join('');
                 if(id) {
                     const list = type==='quotation'?this.data.quotations:this.data.sales; const item = list.find(x=>x.id===id);
                     if(item) {
-                        document.getElementById('trans-no').value=item.no; document.getElementById('trans-date').value=item.date; document.getElementById('trans-customer').value=item.customer; document.getElementById('trans-salesperson').value=item.salespersonId; document.getElementById('trans-dept').value=item.department; document.getElementById('trans-job').value=item.jobType; document.getElementById('trans-vat-check').checked=item.hasVat;
+                        document.getElementById('trans-no').value=item.no; 
+                        document.getElementById('trans-date').value=item.date ? item.date.split('T')[0] : today; 
+                        document.getElementById('trans-customer').value=item.customer; document.getElementById('trans-salesperson').value=item.salespersonId; document.getElementById('trans-dept').value=item.department; document.getElementById('trans-job').value=item.jobType; document.getElementById('trans-vat-check').checked=item.hasVat;
                         this.tempItems = JSON.parse(JSON.stringify(item.items||[])); this.tempPackages = JSON.parse(JSON.stringify(item.packages||[]));
                     }
                 }
@@ -327,11 +429,49 @@
             removeItem(i){ this.tempItems.splice(i,1); this.renderTransactionItems(); },
             removePackage(i){ this.tempPackages.splice(i,1); this.renderTransactionPackages(); },
             
-            async saveTransaction() { const t = this.calculateTotal(); const type = document.getElementById('trans-type').value; const rec = { id: this.editingId || (type==='quotation'?'Q_':'S_')+Date.now(), no: document.getElementById('trans-no').value, date: document.getElementById('trans-date').value, customer: document.getElementById('trans-customer').value, salespersonId: document.getElementById('trans-salesperson').value, department: document.getElementById('trans-dept').value, jobType: document.getElementById('trans-job').value, items: this.tempItems, packages: this.tempPackages, hasVat: document.getElementById('trans-vat-check').checked, subtotal: t.sub, vat: t.vat, total: t.total, status: type==='quotation'?(this.editingId?this.findStatus(this.editingId):'ON PROCESS'):'COMPLETED' }; const list = type==='quotation'?this.data.quotations:this.data.sales; if(this.editingId) { const idx=list.findIndex(x=>x.id===this.editingId); if(idx!==-1) list[idx]={...list[idx],...rec}; } else list.push(rec); await this.saveData(); this.closeModal('transaction'); this.showView(type); },
+            saveTransaction() { 
+                const t = this.calculateTotal(); 
+                const type = document.getElementById('trans-type').value; 
+                const dateVal = document.getElementById('trans-date').value;
+
+                let adjustedDate = dateVal;
+                if (dateVal) {
+                    const localDate = new Date(dateVal + 'T00:00:00'); 
+                    localDate.setHours(12); 
+                    adjustedDate = localDate.toISOString().split('T')[0];
+                }
+
+                const rec = { 
+                    id: this.editingId || (type==='quotation'?'Q_':'S_')+Date.now(), 
+                    no: document.getElementById('trans-no').value, 
+                    date: adjustedDate, 
+                    customer: document.getElementById('trans-customer').value, 
+                    salespersonId: document.getElementById('trans-salesperson').value, 
+                    department: document.getElementById('trans-dept').value, 
+                    jobType: document.getElementById('trans-job').value, 
+                    items: this.tempItems, 
+                    packages: this.tempPackages, 
+                    hasVat: document.getElementById('trans-vat-check').checked, 
+                    subtotal: t.sub, vat: t.vat, total: t.total, 
+                    status: type==='quotation'?(this.editingId?this.findStatus(this.editingId):'ON PROCESS'):'COMPLETED' 
+                }; 
+
+                // Use performSafeSave to prevent overwrites
+                this.performSafeSave(() => {
+                    const list = type==='quotation'?this.data.quotations:this.data.sales; 
+                    if(this.editingId) { 
+                        const idx=list.findIndex(x=>x.id===this.editingId); 
+                        if(idx!==-1) list[idx]={...list[idx],...rec}; 
+                    } else list.push(rec); 
+                }).then(() => {
+                    this.closeModal('transaction'); 
+                    this.showView(type); 
+                });
+            },
             
             openConvertModal(id) {
                 const q = this.data.quotations.find(x=>x.id===id); if(!q) return;
-                this.convertingQuoteId=id; this.convertSelections=[];
+                this.convertingQuoteId=id; this.convertSelections={items:[], package:null};
                 document.getElementById('convert-quote-id').value=id; document.getElementById('convert-date').valueAsDate=new Date();
                 let html = '';
                 if(q.items && q.items.length > 0) {
@@ -370,35 +510,93 @@
                 document.getElementById('modal-convert').classList.add('hidden'); document.getElementById('modal-convert-summary').classList.remove('hidden');
             },
             async confirmConvert() {
-                const q = this.data.quotations.find(x=>x.id===this.convertingQuoteId); const cDate = document.getElementById('convert-date').value;
-                let sub = 0; this.convertSelections.items.forEach(i => sub += i.qty * i.price);
-                if(this.convertSelections.package) sub += this.convertSelections.package.months * this.convertSelections.package.price;
-                const vat = q.hasVat ? sub * 0.07 : 0;
-                const newSale = { id: 'S_'+Date.now(), no: q.no+'-S', date: cDate, customer: q.customer, salespersonId: q.salespersonId, department: q.department, jobType: q.jobType, items: this.convertSelections.items, packages: this.convertSelections.package ? [this.convertSelections.package] : [], hasVat: q.hasVat, subtotal: sub, vat: vat, total: sub+vat, status: 'COMPLETED' };
-                q.status = 'WIN'; this.data.sales.push(newSale); await this.saveData();
-                document.getElementById('modal-convert-summary').classList.add('hidden'); this.renderQuotationList(); this.renderSalesList();
+                const qId = this.convertingQuoteId;
+                const dateVal = document.getElementById('convert-date').value;
+                let adjustedDate = dateVal;
+                if (dateVal) {
+                    const localDate = new Date(dateVal + 'T00:00:00'); 
+                    localDate.setHours(12); 
+                    adjustedDate = localDate.toISOString().split('T')[0];
+                }
+
+                // Use performSafeSave to safely update both Quotation status and add new Sale
+                this.performSafeSave(() => {
+                    // Re-find the quotation in the FRESH data
+                    const q = this.data.quotations.find(x => x.id === qId);
+                    if (!q) return; // Should not happen if data is consistent
+
+                    let sub = 0; 
+                    this.convertSelections.items.forEach(i => sub += i.qty * i.price);
+                    if(this.convertSelections.package) sub += this.convertSelections.package.months * this.convertSelections.package.price;
+                    const vat = q.hasVat ? sub * 0.07 : 0;
+                    
+                    const newSale = { 
+                        id: 'S_'+Date.now(), 
+                        no: q.no+'-S', 
+                        date: adjustedDate, 
+                        customer: q.customer, 
+                        salespersonId: q.salespersonId, 
+                        department: q.department, 
+                        jobType: q.jobType, 
+                        items: this.convertSelections.items, 
+                        packages: this.convertSelections.package ? [this.convertSelections.package] : [], 
+                        hasVat: q.hasVat, 
+                        subtotal: sub, vat: vat, total: sub+vat, status: 'COMPLETED' 
+                    };
+                    
+                    // Update status in fresh data
+                    q.status = 'WIN';
+                    // Add new sale to fresh data
+                    this.data.sales.push(newSale);
+                }).then(() => {
+                    document.getElementById('modal-convert-summary').classList.add('hidden'); 
+                    this.renderQuotationList(); 
+                    this.renderSalesList(); 
+                });
             },
 
-            // --- Navigation Functions (New) ---
+            // --- Tracking Logic ---
+            openTrackingModal(id) {
+                this.trackingQuoteId = id;
+                const q = this.data.quotations.find(x=>x.id===id);
+                document.getElementById('tracking-text').value = q.tracking_note || '';
+                document.getElementById('modal-tracking').classList.remove('hidden');
+            },
+            async saveTracking() {
+                const txt = document.getElementById('tracking-text').value;
+                const id = this.trackingQuoteId;
+
+                this.performSafeSave(() => {
+                    const q = this.data.quotations.find(x=>x.id===id);
+                    if(q) {
+                        q.tracking_note = txt;
+                        q.tracking_date = new Date().toISOString().split('T')[0];
+                    }
+                }).then(() => {
+                     document.getElementById('modal-tracking').classList.add('hidden');
+                     this.renderQuotationList();
+                });
+            },
+            
+            // --- DATE FORMAT HELPER ---
+            formatDate(dStr) { return dStr ? dStr.split('T')[0] : '-'; },
+
+            // --- NAVIGATION FUNCTIONS (FIXED) ---
             navigateToSales(salespersonId) {
                 this.showView('sales');
-                this.populateSalespersonSelect('s-filter-salesperson'); // Ensure dropdown is populated
+                this.populateSalespersonSelect('s-filter-salesperson'); 
                 const filterEl = document.getElementById('s-filter-salesperson');
-                if (filterEl) {
-                    filterEl.value = salespersonId;
-                    this.renderSalesList();
-                }
+                if (filterEl) { filterEl.value = salespersonId; this.renderSalesList(); }
             },
 
             navigateToQuotations(salespersonId) {
                 this.showView('quotation');
-                this.populateSalespersonSelect('q-filter-salesperson'); // Ensure dropdown is populated
+                this.populateSalespersonSelect('q-filter-salesperson'); 
                 const filterEl = document.getElementById('q-filter-salesperson');
-                if (filterEl) {
-                    filterEl.value = salespersonId;
-                    this.renderQuotationList();
-                }
+                if (filterEl) { filterEl.value = salespersonId; this.renderQuotationList(); }
             },
+            // --- END NAVIGATION FIX ---
+
 
             renderTable(list, tbodyId, isQuote) {
                 const tbody = document.getElementById(tbodyId); if(!tbody) return;
@@ -406,6 +604,7 @@
                     const sp = (this.data.salespersons||[]).find(s=>s.id===d.salespersonId) || {name:'-'};
                     const statusColors = {'WIN':'bg-green-100 text-green-700','LOSE':'bg-red-100 text-red-700','ON PROCESS':'bg-yellow-100 text-yellow-700','COMPLETED':'bg-blue-100 text-blue-700'};
                     let itemTxt = (d.items&&d.items.length)?d.items[0].name:(d.packages&&d.packages.length?'Package':'-'); if((d.items&&d.items.length>1)||(d.packages&&d.packages.length>0)) itemTxt += '...';
+                    
                     let actions = '';
                     if(isQuote) {
                         if(d.status === 'ON PROCESS') actions = `<button onclick="app.openConvertModal('${d.id}')" class="p-1.5 border border-green-200 bg-green-50 text-green-600 hover:bg-green-100 rounded text-xs">✅</button><button onclick="app.markLose('${d.id}')" class="p-1.5 border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 rounded text-xs">❌</button>`; else actions = `<div></div><div></div>`;
@@ -413,11 +612,77 @@
                     } else {
                          actions = `<div></div><div></div><button onclick="app.openModal('sales','${d.id}')" class="p-1.5 border border-transparent hover:border-blue-100 text-blue-600 rounded text-xs">✏️</button><button onclick="app.deleteSales('${d.id}')" class="p-1.5 border border-transparent hover:border-slate-200 text-slate-400 rounded text-xs">🗑️</button>`;
                     }
-                    return `<tr class="border-b border-slate-100 hover:bg-slate-50 align-top transition-colors"><td class="p-3 text-sm"><div class="font-bold text-slate-800">${d.no}</div><div class="text-xs text-slate-500 my-1">${d.date}</div><span class="inline-block px-1.5 py-0.5 mt-1 text-[10px] rounded bg-slate-100 text-slate-600 border border-slate-200">${d.jobType} • ${d.department}</span></td><td class="p-3"><div class="font-medium text-slate-700 text-sm">${d.customer}</div><div class="text-xs text-slate-500 mt-1 flex items-center gap-1">👤 ${sp.name}</div></td><td class="p-3 text-sm"><div class="font-medium text-slate-700">${d.jobType}</div><span class="inline-block px-1.5 py-0.5 mt-1 text-[10px] rounded bg-slate-100 text-slate-600 border border-slate-200">${d.department}</span></td><td class="p-3"><button onclick="app.viewDetails('${d.id}', ${isQuote})" class="text-blue-600 hover:underline text-sm bg-blue-50 px-2 py-1 rounded border border-blue-100 flex items-center gap-1">📄 ${itemTxt}</button></td><td class="p-3 text-right"><div class="font-bold text-blue-700 text-base">${this.formatNumber(d.subtotal)}</div><div class="text-[10px] text-slate-400 mt-1">VAT: ${this.formatNumber(d.vat)} | Net: ${this.formatNumber(d.total)}</div></td><td class="p-3 text-center">${isQuote ? `<div class="mb-2"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${statusColors[d.status]||'bg-gray-100'} mb-1 block w-fit mx-auto">${d.status}</span>${d.status==='LOSE'&&d.loseReason?`<div class="text-[10px] text-red-400 truncate max-w-[80px] mx-auto" title="${d.loseReason}">${d.loseReason}</div>`:''}</div>` : ''}<div class="grid grid-cols-2 gap-1 w-16 mx-auto mt-1">${actions}</div></td></tr>`;
+                    
+                    // Status & Tracking Display
+                    let statusHtml = `<div class="mb-2"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${statusColors[d.status]||'bg-gray-100'} mb-1 block w-fit mx-auto">${d.status}</span>`;
+                    
+                    // LOSE Reason: Click/Hover Icon
+                    if(d.status === 'LOSE' && d.loseReason) {
+                        statusHtml += `<div class="group relative inline-block mt-1 cursor-pointer"><span class="text-xs">💬</span><div class="hidden group-hover:block absolute z-50 bottom-full left-1/2 -translate-x-1/2 w-48 bg-black text-white text-xs rounded p-2 mb-1 shadow-lg whitespace-normal text-left">${d.loseReason}</div></div>`;
+                    }
+                    
+                    // ON PROCESS: Tracking
+                    if(d.status === 'ON PROCESS' && isQuote) {
+                         if(d.tracking_note) statusHtml += `<div class="text-[10px] text-blue-600 mt-1 bg-blue-50 rounded p-1 cursor-pointer" onclick="app.openTrackingModal('${d.id}')" title="${d.tracking_note}">📝 ${d.tracking_date||''}<br>${d.tracking_note.substring(0,15)}${d.tracking_note.length>15?'...':''}</div>`;
+                         else statusHtml += `<button onclick="app.openTrackingModal('${d.id}')" class="text-[10px] text-gray-400 mt-1 hover:text-blue-500">📝 ติดตาม</button>`;
+                    }
+                    statusHtml += `</div>`;
+
+                    return `<tr class="border-b border-slate-100 hover:bg-slate-50 align-top transition-colors"><td class="p-3 text-sm"><div class="font-bold text-slate-800">${d.no}</div><div class="text-xs text-slate-500 my-1">${this.formatDate(d.date)}</div><span class="inline-block px-1.5 py-0.5 mt-1 text-[10px] rounded bg-slate-100 text-slate-600 border border-slate-200">${d.jobType} • ${d.department}</span></td><td class="p-3"><div class="font-medium text-slate-700 text-sm">${d.customer}</div><div class="text-xs text-slate-500 mt-1 flex items-center gap-1">👤 ${sp.name}</div></td><td class="p-3 text-sm"><div class="font-medium text-slate-700">${d.jobType}</div><span class="inline-block px-1.5 py-0.5 mt-1 text-[10px] rounded bg-slate-100 text-slate-600 border border-slate-200">${d.department}</span></td><td class="p-3"><button onclick="app.viewDetails('${d.id}', ${isQuote})" class="text-blue-600 hover:underline text-sm bg-blue-50 px-2 py-1 rounded border border-blue-100 flex items-center gap-1">📄 ${itemTxt}</button></td><td class="p-3 text-right"><div class="font-bold text-blue-700 text-base">${this.formatNumber(d.subtotal)}</div><div class="text-[10px] text-slate-400 mt-1">VAT: ${this.formatNumber(d.vat)} | Net: ${this.formatNumber(d.total)}</div></td><td class="p-3 text-center">${statusHtml}<div class="grid grid-cols-2 gap-1 w-16 mx-auto mt-1">${actions}</div></td></tr>`;
                 }).join('') || `<tr><td colspan="6" class="p-8 text-center text-slate-400">ไม่พบข้อมูล</td></tr>`;
             },
             renderQuotationList() { if(document.getElementById('q-filter-salesperson').options.length <= 1) this.populateSalespersonSelect('q-filter-salesperson'); const f = this.getFilterValues('q'); const list = (this.data.quotations||[]).filter(q => this.checkFilter(q, f, 'q')).sort((a,b) => new Date(b.date) - new Date(a.date)); this.renderTable(list, 'table-quotation-list', true); },
-            renderSalesList() { if(document.getElementById('s-filter-salesperson').options.length <= 1) this.populateSalespersonSelect('s-filter-salesperson'); const f = this.getFilterValues('s'); const list = (this.data.sales||[]).filter(s => this.checkFilter(s, f, 's')).sort((a,b) => new Date(b.date) - new Date(a.date)); this.renderTable(list, 'table-sales-list', false); },
+            renderSalesList(deptFilter = 'ALL') { 
+                const tbodyId = deptFilter === 'KL' ? 'table-sales_kl-list' : (deptFilter === 'UMC_SERVICE' ? 'table-sales_umc_service-list' : 'table-sales-list');
+                const tbody = document.getElementById(tbodyId); if(!tbody) return;
+                
+                if(document.getElementById('s-filter-salesperson').options.length <= 1) this.populateSalespersonSelect('s-filter-salesperson'); 
+                
+                const f = this.getFilterValues('s'); 
+                // Fix: Handle custom date range visibility for specific sales views too
+                // Actually getFilterValues handles 's-filter' prefix for sales, but we added skl-filter and sumc-filter in HTML
+                // Let's just reuse s-filter logic in getFilterValues if deptFilter is specific or general.
+                // For simplicity, the HTML IDs for sub-sales views used 's-filter-' too in previous step, except updated ones.
+                // Let's ensure sub-views use correct ID prefix if different. 
+                // In this code, I used 'skl-filter' and 'sumc-filter' in HTML. 
+                // So we need to pass correct prefix to getFilterValues.
+                
+                let prefix = 's';
+                if (deptFilter === 'KL') prefix = 'skl';
+                if (deptFilter === 'UMC_SERVICE') prefix = 'sumc';
+
+                // Helper to get values based on dynamic prefix
+                const getVal = (id) => document.getElementById(id)?.value || '';
+                
+                let filterData = {
+                    sp: getVal(`${prefix}-filter-salesperson`),
+                    month: getVal(`${prefix}-filter-month`),
+                    week: getVal(`${prefix}-filter-week-select`),
+                    start: getVal(`${prefix}-filter-start-date`),
+                    end: getVal(`${prefix}-filter-end-date`)
+                };
+
+                // Custom check filter for sub-views
+                const check = (s) => {
+                    let dateMatch = true;
+                    if (filterData.week && filterData.start && filterData.end) {
+                        dateMatch = s.date >= filterData.start && s.date <= filterData.end;
+                    } else if (filterData.month) {
+                        dateMatch = s.date.startsWith(filterData.month);
+                    }
+                    const spMatch = filterData.sp ? s.salespersonId === filterData.sp : true;
+                    
+                    const matchDept = (deptFilter === 'KL' && s.department === 'KL') || 
+                                      (deptFilter === 'UMC_SERVICE' && (s.department === 'UMC' || s.department === 'SERVICE')) ||
+                                      (deptFilter === 'ALL');
+                                      
+                    return matchDept && spMatch && dateMatch;
+                };
+
+                let list = (this.data.sales||[]).filter(check).sort((a,b) => new Date(b.date) - new Date(a.date));
+
+                this.renderTable(list, tbodyId, false); 
+            },
             viewDetails(id, isQuote) {
                 const obj = (isQuote ? this.data.quotations : this.data.sales).find(x => x.id === id); if(!obj) return;
                 const container = document.getElementById('view-items-content');
@@ -428,61 +693,182 @@
             },
 
             markLose(id){ this.losingQuoteId=id; document.getElementById('lose-reason-text').value=''; document.getElementById('modal-lose').classList.remove('hidden'); },
-            async confirmLose(){ const r=document.getElementById('lose-reason-text').value; if(!r) return alert('ระบุเหตุผล'); const q=this.data.quotations.find(x=>x.id===this.losingQuoteId); if(q){q.status='LOSE';q.loseReason=r;await this.saveData();this.renderQuotationList();} document.getElementById('modal-lose').classList.add('hidden'); },
-            async deleteQuote(id){ if(confirm('ลบ?')) { this.data.quotations=this.data.quotations.filter(x=>x.id!==id); await this.saveData(); this.renderQuotationList(); }},
-            async deleteSales(id){ if(confirm('ลบ?')) { this.data.sales=this.data.sales.filter(x=>x.id!==id); await this.saveData(); this.renderSalesList(); }},
-            async saveSalesperson(e){ e.preventDefault(); const id=document.getElementById('sp-id').value; const sp={id:id||'sp_'+Date.now(), name:document.getElementById('sp-name').value, department:document.getElementById('sp-department').value, target:parseFloat(document.getElementById('sp-target').value)||0}; if(id) {const i=this.data.salespersons.findIndex(x=>x.id===id); if(i!==-1)this.data.salespersons[i]=sp;} else this.data.salespersons.push(sp); await this.saveData(); this.closeModal('salesperson'); this.renderSalespersonGrid(); },
+            async confirmLose(){ const r=document.getElementById('lose-reason-text').value; if(!r) return alert('ระบุเหตุผล'); 
+                this.performSafeSave(() => {
+                    const q=this.data.quotations.find(x=>x.id===this.losingQuoteId); 
+                    if(q){q.status='LOSE';q.loseReason=r;}
+                }).then(() => {
+                    document.getElementById('modal-lose').classList.add('hidden');
+                    this.renderQuotationList();
+                });
+            },
+            async deleteQuote(id){ if(confirm('ลบ?')) { 
+                this.performSafeSave(() => {
+                    this.data.quotations=this.data.quotations.filter(x=>x.id!==id);
+                }).then(() => this.renderQuotationList());
+            }},
+            async deleteSales(id){ if(confirm('ลบ?')) { 
+                this.performSafeSave(() => {
+                    this.data.sales=this.data.sales.filter(x=>x.id!==id);
+                }).then(() => this.renderSalesList());
+            }},
+            async saveSalesperson(e){ e.preventDefault(); const id=document.getElementById('sp-id').value; const sp={id:id||'sp_'+Date.now(), name:document.getElementById('sp-name').value, department:document.getElementById('sp-department').value, target:parseFloat(document.getElementById('sp-target').value)||0}; 
+                this.performSafeSave(() => {
+                    if(id) {const i=this.data.salespersons.findIndex(x=>x.id===id); if(i!==-1)this.data.salespersons[i]=sp;} else this.data.salespersons.push(sp);
+                }).then(() => {
+                    this.closeModal('salesperson'); 
+                    this.renderSalespersonGrid();
+                });
+            },
             renderSalespersonGrid() { const el = document.getElementById('salesperson-grid'); if(!el) return; el.innerHTML = (this.data.salespersons || []).map(s => `<div class="bg-white p-5 rounded-xl border shadow-sm relative group"><div class="absolute top-3 right-3 opacity-0 group-hover:opacity-100"><button onclick="app.openModal('salesperson','${s.id}')">✏️</button></div><div class="font-bold text-lg">${s.name}</div><div class="text-sm text-slate-500">${s.department} | เป้า: ${this.formatNumber(s.target)}</div></div>`).join(''); },
             
-            // --- SAFE FILTER VALUE GETTER ---
             getFilterValues(p) {
                 const prefix = p==='q'?'q-filter':(p==='s'?'s-filter':'filter');
+                const isDash = p === 'filter';
+                const timeMode = isDash ? document.getElementById('filter-time-mode')?.value : 'month';
+
+                let dateFilter = {};
+                if (isDash && timeMode === 'range') {
+                    dateFilter = { 
+                        startM: document.getElementById('filter-range-start')?.value || '', 
+                        endM: document.getElementById('filter-range-end')?.value || '' 
+                    };
+                } else {
+                    dateFilter = {
+                        month: document.getElementById(`${prefix}-month`)?.value || '',
+                        week: document.getElementById(`${prefix}-week-select`)?.value || '',
+                        start: document.getElementById(`${prefix}-start-date`)?.value || '',
+                        end: document.getElementById(`${prefix}-end-date`)?.value || ''
+                    };
+                }
+
                 return {
                     sp: document.getElementById(`${prefix}-salesperson`)?.value || '',
                     st: p==='q' ? document.getElementById('q-filter-status')?.value || '' : null,
                     search: p==='q' ? (document.getElementById('q-search')?.value || '').toLowerCase() : null,
-                    month: document.getElementById(`${prefix}-month`)?.value || '',
-                    week: document.getElementById(`${prefix}-week-select`)?.value || '',
-                    start: document.getElementById(`${prefix}-start-date`)?.value || '',
-                    end: document.getElementById(`${prefix}-end-date`)?.value || ''
+                    timeMode: isDash ? timeMode : 'month',
+                    ...dateFilter
                 };
             },
-            checkFilter(item, f, type) { const dateMatch = (f.week && f.start && f.end) ? (item.date >= f.start && item.date <= f.end) : item.date.startsWith(f.month); const spMatch = f.sp ? item.salespersonId === f.sp : true; const stMatch = type==='q' && f.st ? item.status === f.st : true; const searchMatch = type==='q' && f.search ? (item.no.toLowerCase().includes(f.search) || item.customer.toLowerCase().includes(f.search)) : true; return dateMatch && spMatch && stMatch && searchMatch; },
+            
+            checkFilter(item, f, type) { 
+                let dateMatch = true;
+
+                if (f.timeMode === 'range') {
+                     if (f.startM && f.endM) {
+                         const dYm = item.date.substring(0, 7);
+                         dateMatch = dYm >= f.startM && dYm <= f.endM;
+                     }
+                } else {
+                    if (f.week && f.start && f.end) {
+                        dateMatch = item.date >= f.start && item.date <= f.end;
+                    } else if (f.month) {
+                        dateMatch = item.date.startsWith(f.month);
+                    }
+                }
+
+                const spMatch = f.sp ? item.salespersonId === f.sp : true; 
+                const stMatch = type==='q' && f.st ? item.status === f.st : true; 
+                const searchMatch = type==='q' && f.search ? (item.no.toLowerCase().includes(f.search) || item.customer.toLowerCase().includes(f.search)) : true; 
+                
+                return dateMatch && spMatch && stMatch && searchMatch; 
+            },
+            
             handleMonthChange(v) { const p = v==='dashboard'?'filter':(v==='quotation'?'q-filter':'s-filter'); const w = document.getElementById(`${p}-week-select`).value; if(w) this.calculateWeekDates(w, v); this.showView(v); },
             handleWeekChange(v) { const p = v==='dashboard'?'filter':(v==='quotation'?'q-filter':'s-filter'); const w = document.getElementById(`${p}-week-select`).value; document.getElementById(`${p}-date-range`).classList.toggle('hidden', !w); if(w) this.calculateWeekDates(w, v); this.showView(v); },
             calculateWeekDates(w, v) { const p = v==='dashboard'?'filter':(v==='quotation'?'q-filter':'s-filter'); const m = document.getElementById(`${p}-month`).value; if(!m) return; const [y,mm] = m.split('-'); const d = new Date(y, mm-1, 1+(w-1)*7); const e = new Date(y, mm-1, Math.min(d.getDate()+6, new Date(y,mm,0).getDate())); document.getElementById(`${p}-start-date`).value=d.toISOString().split('T')[0]; document.getElementById(`${p}-end-date`).value=e.toISOString().split('T')[0]; },
             populateSalespersonSelect(id) { const el = document.getElementById(id); if(!el) return; el.innerHTML = '<option value="">ทั้งหมด</option>' + (this.data.salespersons||[]).map(s=>`<option value="${s.id}">${s.name}</option>`).join(''); },
             formatNumber(v) { return (v||0).toLocaleString('th-TH', {minimumFractionDigits:0, maximumFractionDigits:0}); },
             formatCurrency(v) { return new Intl.NumberFormat('th-TH', {style:'currency', currency:'THB', minimumFractionDigits:0}).format(v); },
-            formatNumberSimple(v) { if(v>=1e6) return (v/1e6).toFixed(1)+'M'; if(v>=1e3) return (v/1e3).toFixed(0)+'K'; return v.toLocaleString(); },
+            
+            formatNumberSimple(v) { 
+                return this.formatNumber(v); 
+            },
+
             findStatus(id) { const q=this.data.quotations.find(x=>x.id===id); return q?q.status:'ON PROCESS'; },
             
+            // --- TOGGLE DASHBOARD FILTER MODE ---
+            toggleDashTimeMode() {
+                const mode = document.getElementById('filter-time-mode').value;
+                const boxSingle = document.getElementById('box-month-single');
+                const boxRange = document.getElementById('box-month-range');
+                if(mode === 'range') {
+                    boxSingle.classList.add('hidden');
+                    boxRange.classList.remove('hidden');
+                } else {
+                    boxSingle.classList.remove('hidden');
+                    boxRange.classList.add('hidden');
+                }
+                this.renderDashboard();
+            },
+
             renderDashboard() {
                  if(document.getElementById('filter-salesperson').options.length<=1) this.populateSalespersonSelect('filter-salesperson');
-                 const f = this.getFilterValues('dashboard');
-                 const check = (d) => { const dMatch = (f.week && f.start && f.end) ? (d.date >= f.start && d.date <= f.end) : d.date.startsWith(f.month); return (f.sp ? d.salespersonId === f.sp : true) && dMatch; };
-                 const sales = (this.data.sales||[]).filter(check); const quotes = (this.data.quotations||[]).filter(check);
-                 const total = sales.reduce((a,b)=>a+b.subtotal,0);
-                 const div = f.week ? 4 : 1; let target = 0;
-                 if(f.sp) { const s=(this.data.salespersons||[]).find(x=>x.id===f.sp); if(s) target=s.target/div; } else target = (this.data.salespersons||[]).reduce((a,b)=>a+b.target,0)/div;
-                 document.getElementById('kpi-sales').innerText = this.formatCurrency(total); document.getElementById('kpi-target').innerText = this.formatCurrency(target); document.getElementById('kpi-percent').innerText = target>0 ? ((total/target)*100).toFixed(0)+'%' : '0%';
-                 this.renderGroupedCharts(sales, quotes, div);
                  
-                 // MODIFIED: Include 'id' in summary objects for navigation
+                 // Get Filter State
+                 const f = this.getFilterValues('filter');
+                 
+                 let targetMultiplier = 1; 
+                 if (f.timeMode === 'range' && f.startM && f.endM) {
+                     const [sY, sM] = f.startM.split('-').map(Number);
+                     const [eY, eM] = f.endM.split('-').map(Number);
+                     const monthsDiff = (eY - sY) * 12 + (eM - sM) + 1;
+                     targetMultiplier = monthsDiff > 0 ? monthsDiff : 1;
+                 } else if (f.week) {
+                     targetMultiplier = 0.25; 
+                 }
+
+                 // Check function uses correct filtering logic
+                 const check = (d) => this.checkFilter(d, f, 'sales'); 
+                 const sales = (this.data.sales||[]).filter(check);
+                 const quotes = (this.data.quotations||[]).filter(check);
+                 
+                 const total = sales.reduce((a,b)=>a+b.subtotal,0);
+                 
+                 let target = 0;
+                 if(f.sp) { 
+                     const s=(this.data.salespersons||[]).find(x=>x.id===f.sp); 
+                     if(s) target=s.target * targetMultiplier; 
+                 }
+                 else target = (this.data.salespersons||[]).reduce((a,b)=>a+b.target,0) * targetMultiplier;
+                 
+                 document.getElementById('kpi-sales').innerText = this.formatCurrency(total); 
+                 document.getElementById('kpi-target').innerText = this.formatCurrency(target); 
+                 document.getElementById('kpi-percent').innerText = target>0 ? ((total/target)*100).toFixed(0)+'%' : '0%';
+                 
+                 this.renderGroupedCharts(sales, quotes, targetMultiplier); 
+                 
                  const sumS={}; const sumQ={};
-                 (this.data.salespersons||[]).forEach(s=>{ sumS[s.id]={id:s.id, n:s.name,t:s.target/div,kl:{c:0,v:0},umc:{c:0,v:0},sv:{c:0,v:0},tot:0}; sumQ[s.id]={id:s.id, n:s.name,kl:{c:0,v:0},umc:{c:0,v:0},sv:{c:0,v:0},tot:0}; });
+                 (this.data.salespersons||[]).forEach(s=>{ sumS[s.id]={id:s.id, n:s.name,t:s.target*targetMultiplier,kl:{c:0,v:0},umc:{c:0,v:0},sv:{c:0,v:0},tot:0}; sumQ[s.id]={id:s.id, n:s.name,kl:{c:0,v:0},umc:{c:0,v:0},sv:{c:0,v:0},tot:0}; });
                  sales.forEach(s=>{ if(sumS[s.salespersonId]) { const d=s.department==='SERVICE'?'sv':s.department.toLowerCase(); sumS[s.salespersonId][d].c++; sumS[s.salespersonId][d].v+=s.subtotal; sumS[s.salespersonId].tot+=s.subtotal; } });
                  quotes.forEach(q=>{ if(sumQ[q.salespersonId]) { const d=q.department==='SERVICE'?'sv':q.department.toLowerCase(); sumQ[q.salespersonId][d].c++; sumQ[q.salespersonId][d].v+=q.subtotal; sumQ[q.salespersonId].tot+=q.subtotal; } });
-                 
-                 // UPDATED HTML generation with navigation buttons
-                 document.getElementById('table-dashboard-sales').innerHTML = Object.values(sumS).map(x=>`<tr class="border-b"><td class="p-3"><button class="text-blue-600 hover:underline text-left font-medium" onclick="app.navigateToSales('${x.id}')">${x.n}</button></td><td class="p-3 text-right border-r">${this.formatNumber(x.t)}</td><td class="text-center border-r">${x.kl.c}<br><span class="text-xs text-slate-400">${this.formatNumber(x.kl.v)}</span></td><td class="text-center border-r">${x.umc.c}<br><span class="text-xs text-slate-400">${this.formatNumber(x.umc.v)}</span></td><td class="text-center border-r">${x.sv.c}<br><span class="text-xs text-slate-400">${this.formatNumber(x.sv.v)}</span></td><td class="p-3 text-right font-bold text-blue-600">${this.formatNumber(x.tot)}</td><td class="text-center">${(x.t>0?x.tot/x.t*100:0).toFixed(0)}%</td></tr>`).join('');
-                 document.getElementById('table-dashboard-quotes').innerHTML = Object.values(sumQ).map(x=>`<tr class="border-b"><td class="p-3"><button class="text-blue-600 hover:underline text-left font-medium" onclick="app.navigateToQuotations('${x.id}')">${x.n}</button></td><td class="text-center border-r">${x.kl.c}<br><span class="text-xs text-slate-400">${this.formatNumber(x.kl.v)}</span></td><td class="text-center border-r">${x.umc.c}<br><span class="text-xs text-slate-400">${this.formatNumber(x.umc.v)}</span></td><td class="text-center border-r">${x.sv.c}<br><span class="text-xs text-slate-400">${this.formatNumber(x.sv.v)}</span></td><td class="p-3 text-right font-bold text-blue-600">${this.formatNumber(x.tot)}</td></tr>`).join('');
+
+                // --- SALES TABLE (WITH TOTAL) ---
+                let s_t=0, s_kl_c=0, s_kl_v=0, s_umc_c=0, s_umc_v=0, s_sv_c=0, s_sv_v=0, s_tot=0;
+                const sRows = Object.values(sumS).map(x=>{
+                    s_t+=x.t; s_kl_c+=x.kl.c; s_kl_v+=x.kl.v; s_umc_c+=x.umc.c; s_umc_v+=x.umc.v; s_sv_c+=x.sv.c; s_sv_v+=x.sv.v; s_tot+=x.tot;
+                    return `<tr class="border-b"><td class="p-3"><button class="text-blue-600 hover:underline text-left font-medium" onclick="app.navigateToSales('${x.id}')">${x.n}</button></td><td class="p-3 text-right border-r">${this.formatNumber(x.t)}</td><td class="text-center border-r">${x.kl.c}<br><span class="text-xs text-slate-400">${this.formatNumber(x.kl.v)}</span></td><td class="text-center border-r">${x.umc.c}<br><span class="text-xs text-slate-400">${this.formatNumber(x.umc.v)}</span></td><td class="text-center border-r">${x.sv.c}<br><span class="text-xs text-slate-400">${this.formatNumber(x.sv.v)}</span></td><td class="p-3 text-right font-bold text-blue-600">${this.formatNumber(x.tot)}</td><td class="text-center">${(x.t>0?x.tot/x.t*100:0).toFixed(0)}%</td></tr>`;
+                }).join('');
+                const sFooter = `<tr class="bg-slate-100 font-bold border-t-2 border-slate-300 text-slate-800"><td class="p-3">รวมทั้งหมด</td><td class="p-3 text-right border-r">${this.formatNumber(s_t)}</td><td class="text-center border-r">${s_kl_c}<br><span class="text-xs text-slate-500">${this.formatNumber(s_kl_v)}</span></td><td class="text-center border-r">${s_umc_c}<br><span class="text-xs text-slate-500">${this.formatNumber(s_umc_v)}</span></td><td class="text-center border-r">${s_sv_c}<br><span class="text-xs text-slate-500">${this.formatNumber(s_sv_v)}</span></td><td class="p-3 text-right font-extrabold text-blue-700">${this.formatNumber(s_tot)}</td><td class="text-center">${(s_t>0?(s_tot/s_t)*100:0).toFixed(0)}%</td></tr>`;
+                document.getElementById('table-dashboard-sales').innerHTML = sRows + sFooter;
+
+                // --- QUOTATION TABLE (WITH TOTAL) ---
+                let q_kl_c=0, q_kl_v=0, q_umc_c=0, q_umc_v=0, q_sv_c=0, q_sv_v=0, q_tot=0;
+                const qRows = Object.values(sumQ).map(x=>{
+                    q_kl_c+=x.kl.c; q_kl_v+=x.kl.v; q_umc_c+=x.umc.c; q_umc_v+=x.umc.v; q_sv_c+=x.sv.c; q_sv_v+=x.sv.v; q_tot+=x.tot;
+                    return `<tr class="border-b"><td class="p-3"><button class="text-blue-600 hover:underline text-left font-medium" onclick="app.navigateToQuotations('${x.id}')">${x.n}</button></td><td class="text-center border-r">${x.kl.c}<br><span class="text-xs text-slate-400">${this.formatNumber(x.kl.v)}</span></td><td class="text-center border-r">${x.umc.c}<br><span class="text-xs text-slate-400">${this.formatNumber(x.umc.v)}</span></td><td class="text-center border-r">${x.sv.c}<br><span class="text-xs text-slate-400">${this.formatNumber(x.sv.v)}</span></td><td class="p-3 text-right font-bold text-blue-600">${this.formatNumber(x.tot)}</td></tr>`;
+                }).join('');
+                const qFooter = `<tr class="bg-slate-100 font-bold border-t-2 border-slate-300 text-slate-800"><td class="p-3">รวมทั้งหมด</td><td class="text-center border-r">${q_kl_c}<br><span class="text-xs text-slate-500">${this.formatNumber(q_kl_v)}</span></td><td class="text-center border-r">${q_umc_c}<br><span class="text-xs text-slate-500">${this.formatNumber(q_umc_v)}</span></td><td class="text-center border-r">${q_sv_c}<br><span class="text-xs text-slate-500">${this.formatNumber(q_sv_v)}</span></td><td class="p-3 text-right font-extrabold text-blue-700">${this.formatNumber(q_tot)}</td></tr>`;
+                document.getElementById('table-dashboard-quotes').innerHTML = qRows + qFooter;
             },
-            renderGroupedCharts(sales, quotes, div) {
+            renderGroupedCharts(sales, quotes, multiplier) {
                 const data = (this.data.salespersons||[]).map(sp => {
                     const pS = sales.filter(s=>s.salespersonId===sp.id); const pQ = quotes.filter(q=>q.salespersonId===sp.id);
                     const sum = (arr, d) => arr.filter(x=>x.department===d).reduce((a,b)=>a+b.subtotal,0);
-                    return { name: sp.name.split(' ')[0], target: sp.target/div, sales: { KL: sum(pS,'KL'), UMC: sum(pS,'UMC'), SERVICE: sum(pS,'SERVICE') }, quotes: { KL: sum(pQ,'KL'), UMC: sum(pQ,'UMC'), SERVICE: sum(pQ,'SERVICE') } };
+                    
+                    const chartTarget = sp.target * multiplier; 
+
+                    return { name: sp.name, target: chartTarget, sales: { KL: sum(pS,'KL'), UMC: sum(pS,'UMC'), SERVICE: sum(pS,'SERVICE') }, quotes: { KL: sum(pQ,'KL'), UMC: sum(pQ,'UMC'), SERVICE: sum(pQ,'SERVICE') } };
                 });
                 this.drawChart('chart-sales', data, 'sales', true); this.drawChart('chart-quotation', data, 'quotes', false);
             },
@@ -492,8 +878,7 @@
                  const ctx = cvs.getContext('2d');
                  const parent = cvs.parentElement; 
                  
-                 // Dynamic Width: 80px per person, but at least parent width
-                 const minW = 80;
+                 const minW = 120;
                  const reqW = Math.max(parent.offsetWidth, data.length * minW + 100); 
                  
                  cvs.style.width = `${reqW}px`; cvs.style.height = `${parent.offsetHeight}px`;
@@ -502,7 +887,7 @@
                  
                  ctx.clearRect(0,0,reqW,parent.offsetHeight); cvs.hits = [];
                  
-                 const pad = {t:40, r:20, b:80, l:60};
+                 const pad = {t:40, r:20, b:60, l:60};
                  const gW = reqW - pad.l - pad.r; const gH = parent.offsetHeight - pad.t - pad.b;
                  
                  let max = 0; data.forEach(d => max = Math.max(max, d[key].KL, d[key].UMC, d[key].SERVICE, target?d.target:0)); max = max > 0 ? max * 1.2 : 1000;
@@ -515,7 +900,7 @@
                      ctx.fillStyle='#64748b'; ctx.fillText(this.formatNumber(Math.round((max/5)*i)), pad.l-10, y);
                  }
 
-                 const colW = gW / data.length; const barW = Math.min(colW/4, 30); 
+                 const colW = gW / data.length; const barW = Math.min(colW/4, 40); 
                  const spacing = barW * 0.2;
                  const groupOffsetX = (colW - (barW*3 + spacing*2)) / 2;
                  const colors = {KL:'#ef4444', UMC:'#3b82f6', SERVICE:'#22c55e'};
@@ -533,7 +918,15 @@
                          if(val>0) cvs.hits.push({x:bx, y:y0-barH, w:barW, h:barH, d:{name:d.name, dept, val}});
                      });
                      
-                     ctx.save(); ctx.translate(cx, y0 + 15); ctx.rotate(45 * Math.PI / 180); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle='#1e293b'; ctx.font='10px Inter'; ctx.fillText(d.name, 0, 0); ctx.restore();
+                     // Name Label (Split by space, 2 lines)
+                     const parts = d.name.split(' ');
+                     ctx.fillStyle='#1e293b'; ctx.textAlign='center'; ctx.textBaseline='top'; ctx.font='11px Inter';
+                     if(parts.length > 1) {
+                         ctx.fillText(parts[0], cx, y0 + 10);
+                         ctx.fillText(parts.slice(1).join(' '), cx, y0 + 24);
+                     } else {
+                         ctx.fillText(d.name, cx, y0 + 15);
+                     }
                      
                      if(target && d.target>0) {
                          const ty = y0 - (d.target/max)*gH;
@@ -553,6 +946,8 @@
                 }); cvs.addEventListener('mouseleave', ()=>tip.classList.add('hidden'));
             }
         };
+        // ATTACH APP TO WINDOW FOR BUTTON ONCLICK EVENTS
+        window.app = app;
         document.addEventListener('DOMContentLoaded', () => app.init());
     </script>
 </body>
